@@ -1,3 +1,6 @@
+[providers]
+php = "8.3"
+
 [phases.install]
 cmds = ["composer install --no-dev --no-interaction --prefer-dist"]
 
