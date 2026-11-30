@@ -1,23 +1,11 @@
-[variables]
-PHP_VERSION = "8.4"
-
 [phases.install]
-cmds = [
-    "composer install --no-dev --optimize-autoloader --no-interaction --ignore-platform-reqs"
-]
+cmds = ["composer install --no-dev --no-interaction --prefer-dist"]
 
 [phases.build]
 cmds = [
-    "mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views",
-    "mkdir -p storage/app/public/profiles",
-    "mkdir -p storage/logs",
-    "mkdir -p bootstrap/cache",
-    "chmod -R 775 storage",
-    "chmod -R 775 bootstrap/cache",
-    "touch storage/logs/laravel.log",
-    "php artisan config:clear || true",
-    "php artisan route:clear || true",
-    "php artisan view:clear || true"
+    "mkdir -p database storage/framework/{cache,sessions,views} storage/app/public/profiles storage/logs bootstrap/cache",
+    "touch database/database.sqlite",
+    "chmod -R 775 storage bootstrap/cache database"
 ]
 
 [start]
