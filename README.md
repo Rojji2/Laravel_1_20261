@@ -65,8 +65,8 @@ The Laravel framework is open-sourced software licensed under the [MIT license](
 - Akun Railway ([railway.app](https://railway.app))
 - Project sudah ter-push ke GitHub/GitLab
 
-### Konfigurasi PHP Extensions
-Project ini sudah dikonfigurasi dengan `nixpacks.toml` untuk mengaktifkan ekstensi PHP GD dan ekstensi lain yang diperlukan untuk image processing.
+### ⚠️ PENTING: Gunakan Dockerfile untuk PHP GD
+Railway harus menggunakan **Dockerfile** (bukan Nixpacks) untuk memastikan ekstensi PHP GD aktif dengan benar.
 
 ### Langkah Deploy
 
@@ -75,7 +75,12 @@ Project ini sudah dikonfigurasi dengan `nixpacks.toml` untuk mengaktifkan eksten
    - Klik "New Project" > "Deploy from GitHub repo"
    - Pilih repository RojiApi
 
-2. **Set Environment Variables**
+2. **Pastikan Menggunakan Dockerfile**
+   - Di Railway Project Settings > Build
+   - Pilih "Use Dockerfile" atau pastikan `railway.toml` sudah ada
+   - File `Dockerfile` akan otomatis terdeteksi
+
+3. **Set Environment Variables**
    Tambahkan environment variables berikut di Railway:
    ```
    APP_NAME=RojiAPI
@@ -94,8 +99,8 @@ Project ini sudah dikonfigurasi dengan `nixpacks.toml` untuk mengaktifkan eksten
    FILESYSTEM_DISK=public
    ```
 
-3. **Verifikasi Deploy**
-   Setelah deploy selesai, cek endpoint berikut:
+4. **Verifikasi Deploy**
+   Setelah deploy selesai (~5-7 menit untuk Dockerfile), cek endpoint:
    ```
    GET https://your-app.up.railway.app/api/health/extensions
    ```
@@ -115,16 +120,18 @@ Project ini sudah dikonfigurasi dengan `nixpacks.toml` untuk mengaktifkan eksten
    }
    ```
 
-4. **Troubleshooting**
-   Jika GD extension tidak aktif:
-   - Pastikan file `nixpacks.toml` ada di root project
-   - Trigger redeploy di Railway
-   - Jalankan command di Railway Shell:
+5. **Troubleshooting**
+   - Jika masih error GD: pastikan Railway menggunakan Dockerfile, bukan Nixpacks
+   - Cek Railway Build Logs untuk melihat proses instalasi GD extension
+   - Jalankan di Railway Shell:
      ```bash
+     php -m | grep gd
      php check-extensions.php
      ```
 
-### File Konfigurasi Penting
-- `nixpacks.toml` - Konfigurasi PHP extensions untuk Railway
-- `.php-version` - Spesifikasi versi PHP
-- `check-extensions.php` - Script untuk cek status extensions
+### File Konfigurasi Deployment
+- **`Dockerfile`** - ✅ Recommended: Build PHP 8.4 dengan GD extension lengkap
+- **`railway.toml`** - Konfigurasi Railway untuk gunakan Dockerfile
+- **`nixpacks.toml`** - Backup config (gunakan jika Dockerfile tidak tersedia)
+- **`.php-version`** - Spesifikasi versi PHP
+- **`check-extensions.php`** - Script untuk cek status extensions
