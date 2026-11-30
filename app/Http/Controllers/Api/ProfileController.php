@@ -87,26 +87,40 @@ class ProfileController extends Controller
     // 3. Upload & Konversi Foto Profil (Validasi MIME ketat & Maksimal 5 MB)
     public function updatePhoto(Request $request)
     {
-        $request->validate([
-            'foto' => [
-                'required',
-                'file',
-                'image',
-                'mimes:jpg,jpeg,png,webp',
-                'mimetypes:image/jpeg,image/png,image/webp',
-                'max:5120', // 5120 KB = 5 MB
-            ],
-        ], [
-            'foto.required' => 'Silakan pilih foto profil terlebih dahulu.',
-            'foto.image' => 'File yang diunggah harus berupa gambar.',
-            'foto.mimes' => 'Ekstensi gambar hanya mendukung JPG, JPEG, PNG, atau WebP.',
-            'foto.mimetypes' => 'Tipe MIME file tidak diizinkan oleh server.',
-            'foto.max' => 'Ukuran foto maksimal adalah 5 MB.',
-        ]);
+        try {
+            $request->validate([
+                'foto' => [
+                    'required',
+                    'file',
+                    'image',
+                    'mimes:jpg,jpeg,png,webp',
+                    'mimetypes:image/jpeg,image/png,image/webp',
+                    'max:5120', // 5120 KB = 5 MB
+                ],
+            ], [
+                'foto.required' => 'Silakan pilih foto profil terlebih dahulu.',
+                'foto.image' => 'File yang diunggah harus berupa gambar.',
+                'foto.mimes' => 'Ekstensi gambar hanya mendukung JPG, JPEG, PNG, atau WebP.',
+                'foto.mimetypes' => 'Tipe MIME file tidak diizinkan oleh server.',
+                'foto.max' => 'Ukuran foto maksimal adalah 5 MB.',
+            ]);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Validasi foto gagal',
+                'errors' => $e->errors(),
+            ], 422);
+        }
 
         $user = $request->user();
 
         try {
+            \Log::info('Starting photo upload', [
+                'user_id' => $user->id,
+                'file_size' => $request->file('foto')->getSize(),
+                'mime_type' => $request->file('foto')->getMimeType(),
+            ]);
+
             $relativePath = $this->photoService->storeAndOptimize(
                 $request->file('foto'),
                 $user
@@ -116,6 +130,11 @@ class ProfileController extends Controller
                 'foto' => $relativePath,
             ]);
 
+            \Log::info('Photo upload successful', [
+                'user_id' => $user->id,
+                'path' => $relativePath,
+            ]);
+
             return response()->json([
                 'success' => true,
                 'message' => 'Foto profil berhasil diunggah dan dioptimasi.',
@@ -123,10 +142,17 @@ class ProfileController extends Controller
                 'foto_url' => $request->getSchemeAndHttpHost() . '/storage/' . $relativePath,
             ], 200);
         } catch (Throwable $e) {
+            \Log::error('Photo upload failed', [
+                'user_id' => $user->id,
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString(),
+            ]);
+
             return response()->json([
                 'success' => false,
                 'message' => $e->getMessage() ?: 'Gagal memproses foto profil.',
-            ], 422);
+                'debug' => config('app.debug') ? $e->getTraceAsString() : null,
+            ], 500);
         }
     }
 }

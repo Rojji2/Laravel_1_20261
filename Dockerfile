@@ -1,22 +1,21 @@
-# Use PHP 8.4 with Apache
-FROM php:8.4-apache
+# Use official PHP 8.4 FPM image
+FROM php:8.4-fpm
 
-# Install system dependencies
+# Install system dependencies for GD
 RUN apt-get update && apt-get install -y \
-    git \
-    curl \
     libpng-dev \
-    libonig-dev \
-    libxml2-dev \
-    libzip-dev \
-    zip \
-    unzip \
     libjpeg62-turbo-dev \
     libfreetype6-dev \
     libwebp-dev \
+    libzip-dev \
+    libonig-dev \
+    libxml2-dev \
+    unzip \
+    git \
+    curl \
     && apt-get clean && rm -rf /var/lib/apt/lists/*
 
-# Install PHP extensions including GD with WebP support
+# Configure and install PHP GD extension with WebP, JPEG, PNG support
 RUN docker-php-ext-configure gd \
     --with-freetype \
     --with-jpeg \
@@ -27,13 +26,14 @@ RUN docker-php-ext-configure gd \
     pdo_mysql \
     mbstring \
     exif \
-    pcntl \
-    bcmath \
     zip \
     opcache
 
-# Enable Apache mod_rewrite
-RUN a2enmod rewrite
+# Configure PHP settings for file uploads
+RUN echo "upload_max_filesize = 10M" >> /usr/local/etc/php/conf.d/uploads.ini \
+    && echo "post_max_size = 10M" >> /usr/local/etc/php/conf.d/uploads.ini \
+    && echo "memory_limit = 256M" >> /usr/local/etc/php/conf.d/uploads.ini \
+    && echo "max_execution_time = 60" >> /usr/local/etc/php/conf.d/uploads.ini
 
 # Install Composer
 COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
@@ -41,25 +41,27 @@ COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
 # Set working directory
 WORKDIR /var/www/html
 
-# Copy application files
-COPY . .
+# Copy composer files first for layer caching
+COPY composer.json composer.lock ./
 
 # Install PHP dependencies
-RUN composer install --no-dev --optimize-autoloader --no-interaction
+RUN composer install --no-dev --no-scripts --no-autoloader --no-interaction
 
-# Set permissions
-RUN chown -R www-data:www-data /var/www/html \
-    && chmod -R 775 storage bootstrap/cache \
-    && mkdir -p storage/app/public/profiles \
-    && chmod -R 775 storage/app/public
+# Copy application code
+COPY . .
 
-# Configure Apache document root
-ENV APACHE_DOCUMENT_ROOT=/var/www/html/public
-RUN sed -ri -e 's!/var/www/html!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/sites-available/*.conf
-RUN sed -ri -e 's!/var/www/!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/apache2.conf /etc/apache2/conf-available/*.conf
+# Complete composer install
+RUN composer dump-autoload --optimize --no-dev
 
-# Expose port
-EXPOSE 80
+# Create required directories and set permissions
+RUN mkdir -p storage/framework/{cache,sessions,views} \
+    storage/app/public/profiles \
+    bootstrap/cache \
+    && chmod -R 775 storage bootstrap/cache
 
-# Start Apache
-CMD ["apache2-foreground"]
+# Expose Railway's dynamic port
+EXPOSE ${PORT:-8000}
+
+# Start PHP built-in server (Railway compatible)
+CMD php artisan serve --host=0.0.0.0 --port=${PORT:-8000}
+
