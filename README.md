@@ -56,3 +56,75 @@ If you discover a security vulnerability within Laravel, please send an e-mail t
 ## License
 
 The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+
+---
+
+## Deployment ke Railway
+
+### Prerequisites
+- Akun Railway ([railway.app](https://railway.app))
+- Project sudah ter-push ke GitHub/GitLab
+
+### Konfigurasi PHP Extensions
+Project ini sudah dikonfigurasi dengan `nixpacks.toml` untuk mengaktifkan ekstensi PHP GD dan ekstensi lain yang diperlukan untuk image processing.
+
+### Langkah Deploy
+
+1. **Connect Repository ke Railway**
+   - Buka Railway Dashboard
+   - Klik "New Project" > "Deploy from GitHub repo"
+   - Pilih repository RojiApi
+
+2. **Set Environment Variables**
+   Tambahkan environment variables berikut di Railway:
+   ```
+   APP_NAME=RojiAPI
+   APP_ENV=production
+   APP_KEY=base64:your-app-key-here
+   APP_DEBUG=false
+   APP_URL=https://your-app.up.railway.app
+   
+   DB_CONNECTION=mysql
+   DB_HOST=your-mysql-host
+   DB_PORT=3306
+   DB_DATABASE=your-database
+   DB_USERNAME=your-username
+   DB_PASSWORD=your-password
+   
+   FILESYSTEM_DISK=public
+   ```
+
+3. **Verifikasi Deploy**
+   Setelah deploy selesai, cek endpoint berikut:
+   ```
+   GET https://your-app.up.railway.app/api/health/extensions
+   ```
+   
+   Response yang benar:
+   ```json
+   {
+     "php_version": "8.4.x",
+     "extensions": {
+       "gd": true,
+       "exif": true,
+       "webp_support": true,
+       "jpeg_support": true,
+       "png_support": true
+     },
+     "all_ok": true
+   }
+   ```
+
+4. **Troubleshooting**
+   Jika GD extension tidak aktif:
+   - Pastikan file `nixpacks.toml` ada di root project
+   - Trigger redeploy di Railway
+   - Jalankan command di Railway Shell:
+     ```bash
+     php check-extensions.php
+     ```
+
+### File Konfigurasi Penting
+- `nixpacks.toml` - Konfigurasi PHP extensions untuk Railway
+- `.php-version` - Spesifikasi versi PHP
+- `check-extensions.php` - Script untuk cek status extensions
