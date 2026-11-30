@@ -1,16 +1,5 @@
-[variables]
-PHP_VERSION = "8.4"
-
-[phases.install]
-cmds = [
-    "composer install --no-dev --optimize-autoloader --no-interaction"
-]
-
-[phases.build]
-cmds = [
-    "mkdir -p storage/framework/{cache,sessions,views} storage/app/public/profiles bootstrap/cache",
-    "chmod -R 775 storage bootstrap/cache"
-]
+[phases.setup]
+nixPkgs = ["php82"]
 
 [start]
-cmd = "php artisan serve --host=0.0.0.0 --port=${PORT:-8000}"
+cmd = "php artisan serve --host=0.0.0.0 --port=${PORT}"
