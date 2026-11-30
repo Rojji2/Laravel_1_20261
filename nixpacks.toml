@@ -1,0 +1,14 @@
+# Railway Nixpacks Configuration for Laravel
+# This ensures PHP GD extension is installed for image processing
+
+[phases.setup]
+nixPkgs = ["php84", "php84Extensions.gd", "php84Extensions.pdo_mysql", "php84Extensions.mbstring", "php84Extensions.xml", "php84Extensions.zip"]
+
+[phases.build]
+cmds = ["composer install --no-dev --optimize-autoloader"]
+
+[phases.deploy]
+cmds = ["php artisan config:cache", "php artisan route:cache", "php artisan view:cache"]
+
+[start]
+cmd = "php artisan serve --host=0.0.0.0 --port=${PORT:-8000}"

@@ -1,0 +1,31 @@
+# Railway Ignore File - Files yang tidak perlu di-deploy
+
+# Tests
+tests/
+phpunit.xml
+
+# Development files
+.env.example
+.editorconfig
+.gitignore
+.gitattributes
+README.md
+
+# Build files
+vite.config.js
+package.json
+ngrok_output.txt
+
+# Storage (akan di-generate di production)
+storage/logs/*
+!storage/logs/.gitignore
+storage/framework/cache/*
+!storage/framework/cache/.gitignore
+storage/framework/sessions/*
+!storage/framework/sessions/.gitignore
+storage/framework/views/*
+!storage/framework/views/.gitignore
+
+# Vendor (akan di-install via composer)
+# Jangan ignore vendor karena Railway perlu ini
+# vendor/
