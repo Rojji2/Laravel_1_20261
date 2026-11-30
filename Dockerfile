@@ -1,5 +1,5 @@
-# Use official PHP 8.4 FPM image
-FROM php:8.4-fpm
+# Use official PHP 8.3 FPM image (Railway stable version)
+FROM php:8.3-fpm
 
 # Install system dependencies for GD
 RUN apt-get update && apt-get install -y \
@@ -45,7 +45,7 @@ WORKDIR /var/www/html
 COPY composer.json composer.lock ./
 
 # Install PHP dependencies
-RUN composer install --no-dev --no-scripts --no-autoloader --no-interaction
+RUN composer install --no-dev --no-scripts --no-autoloader --no-interaction --ignore-platform-reqs
 
 # Copy application code
 COPY . .
@@ -64,4 +64,3 @@ EXPOSE ${PORT:-8000}
 
 # Start PHP built-in server (Railway compatible)
 CMD php artisan serve --host=0.0.0.0 --port=${PORT:-8000}
-
