@@ -15,8 +15,9 @@ class ProfilePhotoService
      */
     public function storeAndOptimize(UploadedFile $file, User $user): string
     {
+        // Fallback: Jika GD tidak tersedia, simpan langsung tanpa optimisasi
         if (! extension_loaded('gd')) {
-            throw new RuntimeException('Ekstensi PHP GD belum aktif di server.');
+            return $this->storeWithoutOptimization($file, $user);
         }
 
         $rawBinary = file_get_contents($file->getRealPath());
@@ -26,7 +27,8 @@ class ProfilePhotoService
 
         $sourceImage = @imagecreatefromstring($rawBinary);
         if ($sourceImage === false) {
-            throw new RuntimeException('Isi file bukan gambar yang valid atau file rusak.');
+            // Fallback jika image corrupt atau format tidak didukung
+            return $this->storeWithoutOptimization($file, $user);
         }
 
         // 1. Perbaiki rotasi otomatis foto portrait dari kamera HP (EXIF)
@@ -83,6 +85,24 @@ class ProfilePhotoService
         Storage::disk('public')->put($relativePath, $optimizedBinary);
 
         // 5. Hapus foto profil lama jika ada agar ruang server tetap bersih
+        if (! empty($user->foto) && Storage::disk('public')->exists($user->foto)) {
+            Storage::disk('public')->delete($user->foto);
+        }
+
+        return $relativePath;
+    }
+
+    /**
+     * Simpan foto tanpa optimisasi (fallback jika GD tidak tersedia)
+     */
+    private function storeWithoutOptimization(UploadedFile $file, User $user): string
+    {
+        $extension = $file->getClientOriginalExtension();
+        $relativePath = sprintf('profiles/user_%d_%d.%s', $user->id, time(), $extension);
+        
+        $file->storeAs('public', $relativePath);
+
+        // Hapus foto lama
         if (! empty($user->foto) && Storage::disk('public')->exists($user->foto)) {
             Storage::disk('public')->delete($user->foto);
         }

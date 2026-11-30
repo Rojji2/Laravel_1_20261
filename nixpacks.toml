@@ -1,13 +1,14 @@
-[phases.setup]
-nixPkgs = ["php83", "php83Extensions.gd", "php83Extensions.exif"]
+[variables]
+PHP_VERSION = "8.4"
 
 [phases.install]
-cmds = ["composer install --no-dev --optimize-autoloader"]
+cmds = [
+    "composer install --no-dev --optimize-autoloader --no-interaction"
+]
 
 [phases.build]
 cmds = [
-    "mkdir -p storage/framework/{cache,sessions,views}",
-    "mkdir -p storage/app/public/profiles",
+    "mkdir -p storage/framework/{cache,sessions,views} storage/app/public/profiles bootstrap/cache",
     "chmod -R 775 storage bootstrap/cache"
 ]
 
