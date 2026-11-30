@@ -1,5 +1,24 @@
-[phases.setup]
-nixPkgs = ["php82"]
+[variables]
+PHP_VERSION = "8.4"
+
+[phases.install]
+cmds = [
+    "composer install --no-dev --optimize-autoloader --no-interaction --ignore-platform-reqs"
+]
+
+[phases.build]
+cmds = [
+    "mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views",
+    "mkdir -p storage/app/public/profiles",
+    "mkdir -p storage/logs",
+    "mkdir -p bootstrap/cache",
+    "chmod -R 775 storage",
+    "chmod -R 775 bootstrap/cache",
+    "touch storage/logs/laravel.log",
+    "php artisan config:clear || true",
+    "php artisan route:clear || true",
+    "php artisan view:clear || true"
+]
 
 [start]
-cmd = "php artisan serve --host=0.0.0.0 --port=${PORT}"
+cmd = "php artisan serve --host=0.0.0.0 --port=$PORT"
